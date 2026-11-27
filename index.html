@@ -276,7 +276,7 @@
     </div>
     <form class="form reveal" onsubmit="return sendSMS(event)">
       <h3>간편 상담 신청</h3>
-      <p class="f-sub">입력하신 내용으로 문자 앱이 열립니다.</p>
+      <p class="f-sub">휴대폰에서는 입력 내용이 담긴 문자 앱이 열리고, PC에서는 내용이 복사됩니다.</p>
       <label>이름<input name="name" required placeholder="홍길동 (학부모님 성함)"></label>
       <label>관심 수업
         <select name="cls">
@@ -302,6 +302,21 @@
 
 <a href="tel:029550789" class="float-call" aria-label="전화 상담">📞</a>
 
+<!-- PC용 상담 신청 안내창 -->
+<div class="modal" id="smsModal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal-box">
+    <button class="modal-x" aria-label="닫기" onclick="document.getElementById('smsModal').classList.remove('open')">×</button>
+    <h3>📱 휴대폰으로 보내 주세요</h3>
+    <p>PC에서는 문자 앱이 열리지 않아 <b>신청 내용을 복사</b>해 두었습니다.<br>아래 번호로 문자를 보내 주시거나 전화 주세요.</p>
+    <pre id="smsText"></pre>
+    <div class="modal-btns">
+      <button class="btn sm" id="copyBtn" onclick="copySMS()">내용 다시 복사</button>
+      <a class="btn sm ghost-d" href="tel:01090177634">010-9017-7634</a>
+      <a class="btn sm ghost-d" href="tel:029550789">02-955-0789</a>
+    </div>
+  </div>
+</div>
+
 <script>
 // 스크롤 등장 애니메이션
 const io = new IntersectionObserver(es => es.forEach(e => {
@@ -323,13 +338,31 @@ addEventListener('scroll', () => document.body.classList.toggle('scrolled', scro
 document.querySelectorAll('.menu a').forEach(a => a.addEventListener('click', () => document.body.classList.remove('menu-open')));
 
 // 문자 상담 신청
+const SMS_NO = '01090177634';
 function sendSMS(e) {
   e.preventDefault();
-  const f = e.target;
-  const msg = `[대상음악학원 상담 신청]\n이름: ${f.name.value}\n관심 수업: ${f.cls.value}\n학년/연령: ${f.age.value}\n희망 시간: ${f.time.value}`;
-  const sep = /iPhone|iPad|Mac/.test(navigator.userAgent) ? '&' : '?';
-  location.href = `sms:01090177634${sep}body=${encodeURIComponent(msg)}`;
+  const el = e.target.elements;
+  const msg = `[대상음악학원 상담 신청]\n이름: ${el.namedItem('name').value}\n관심 수업: ${el.namedItem('cls').value}\n학년/연령: ${el.namedItem('age').value || '-'}\n희망 시간: ${el.namedItem('time').value || '-'}`;
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const isMobile = isIOS || /Android|Mobile/.test(ua);
+  if (isMobile) {
+    // 휴대폰: 문자 앱을 열고 내용 자동 입력 (iOS는 '&', 안드로이드는 '?')
+    location.href = `sms:${SMS_NO}${isIOS ? '&' : '?'}body=${encodeURIComponent(msg)}`;
+  } else {
+    // PC: 문자 앱이 없으므로 내용을 복사하고 안내창 표시
+    document.getElementById('smsText').textContent = msg;
+    navigator.clipboard?.writeText(msg).catch(() => {});
+    document.getElementById('smsModal').classList.add('open');
+  }
   return false;
+}
+function copySMS() {
+  const msg = document.getElementById('smsText').textContent;
+  navigator.clipboard?.writeText(msg).then(() => {
+    const b = document.getElementById('copyBtn'); b.textContent = '✔ 복사되었습니다';
+    setTimeout(() => b.textContent = '내용 다시 복사', 2000);
+  });
 }
 </script>
 </body>
